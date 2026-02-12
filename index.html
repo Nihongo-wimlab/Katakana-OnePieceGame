@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Katakana Quest - Leer Japans met de Straw Hat Crew</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for pirate style and Japanese characters -->
+    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Noto Sans JP', sans-serif; 
+            background-color: #f8fafc; 
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pirate-font { font-family: 'Permanent Marker', cursive; }
+        .mastered-cell { 
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 100%); 
+            border-color: #ca8a04 !important; 
+            color: #854d0e !important; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .progress-bar-fill { transition: width 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+        .nav-active { color: #ef4444; border-top: 3px solid #ef4444; background: #fff1f2; }
+        
+        .btn-interact { transition: transform 0.1s; }
+        .btn-interact:active { transform: scale(0.95); }
+        
+        .katakana-grid-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        #custom-alert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            width: 90%;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body class="bg-blue-50 text-slate-900 pb-24">
+
+    <!-- Custom Notification Box -->
+    <div id="custom-alert" class="bg-yellow-400 text-yellow-900 p-4 rounded-2xl shadow-2xl border-2 border-yellow-600 font-bold text-center animate-bounce">
+        <span id="alert-text"></span>
+    </div>
+
+    <!-- Top Navigation & Stats -->
+    <div class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-200 p-4">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="pirate-font text-2xl text-red-600 leading-tight">KATAKANA QUEST</h1>
+                <p id="current-island" class="text-[10px] font-extrabold text-blue-600 uppercase tracking-tighter">Level 1: Klinker Eiland</p>
+            </div>
+            <div class="flex gap-2">
+                <div class="bg-orange-50 border border-orange-200 px-3 py-1 rounded-xl flex items-center">
+                    <span class="text-sm mr-1">🔥</span>
+                    <span id="streak-display" class="font-black text-orange-600 text-sm">0</span>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl flex items-center">
+                    <span id="mastery-display" class="font-black text-blue-700 text-xs">0/46</span>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-md mx-auto w-full bg-slate-100 h-2 mt-4 rounded-full overflow-hidden border border-slate-200">
+            <div id="mastery-progress-bar" class="bg-green-500 h-full progress-bar-fill" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <main class="max-w-md mx-auto p-5">
+
+        <!-- LEREN SECTIE -->
+        <section id="view-learn" class="space-y-6">
+            <div class="bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border-4 border-yellow-400">
+                <div class="pt-10 pb-12 text-center bg-gradient-to-b from-white to-yellow-50 px-6">
+                    <div id="display-kana" class="text-[8rem] sm:text-[10rem] font-bold text-slate-800 leading-none mb-6">ア</div>
+                    <div id="display-romaji" class="pirate-font text-5xl text-red-500 mb-4 tracking-widest">A</div>
+                    <div class="bg-white/60 backdrop-blur px-4 py-3 rounded-2xl border border-yellow-200">
+                        <p id="display-mnemonic" class="text-slate-600 text-sm italic leading-relaxed">
+                            Lijkt op een Bijl (Ax).
+                        </p>
+                    </div>
+                </div>
+                <div class="bg-white p-5 flex justify-between items-center border-t border-slate-100">
+                    <button onclick="changeChar(-1)" class="w-12 h-12 flex items-center justify-center rounded-full text-slate-300 hover:text-slate-600 btn-interact">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <div id="nav-dots" class="flex gap-2"></div>
+                    <button onclick="changeChar(1)" class="bg-green-500 text-white px-6 sm:px-10 py-4 rounded-2xl font-black shadow-lg shadow-green-200 btn-interact flex items-center uppercase text-sm">
+                        Volgende
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-red-600 p-5 rounded-3xl shadow-xl text-white flex items-center gap-5 border-b-4 border-red-800">
+                <div class="text-4xl animate-bounce">🏴‍☠️</div>
+                <div>
+                    <p class="text-[10px] font-black uppercase opacity-80 tracking-widest">Order van de Kapitein</p>
+                    <p class="text-sm font-bold">Zet koers naar Katakana Eiland! Haal een streak van 5 om verder te varen.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- QUIZ SECTIE -->
+        <section id="view-quiz" class="hidden">
+            <div class="text-center py-8">
+                <span class="bg-red-100 text-red-600 px-4 py-1 rounded-full text-[10px] font-black tracking-widest uppercase border border-red-200">Katakana Duel</span>
+                <div id="quiz-kana-target" class="text-[8rem] sm:text-[10rem] font-bold text-slate-800 my-4 drop-shadow-md">ア</div>
+            </div>
+            <div id="quiz-options-grid" class="grid grid-cols-2 gap-4">
+                <!-- Buttons injected via JS -->
+            </div>
+            <div id="quiz-msg" class="text-center font-black text-xl mt-10 h-8"></div>
+        </section>
+
+        <!-- GRID/MAP SECTIE -->
+        <section id="view-grid" class="hidden">
+            <div class="bg-white p-6 rounded-[2rem] shadow-xl border-4 border-blue-500">
+                <div class="flex items-center justify-between mb-8">
+                    <h3 class="pirate-font text-2xl text-blue-600 tracking-wider">Katakana Kaart</h3>
+                    <div class="text-right leading-none">
+                        <span id="completion-perc" class="text-2xl font-black text-blue-700">0%</span><br>
+                        <span class="text-[8px] font-black text-slate-400 uppercase">Veroverd</span>
+                    </div>
+                </div>
+                <div id="mastery-map-grid" class="katakana-grid-container">
+                    <!-- 46 characters -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-slate-200 flex justify-around p-2 pb-6 z-50">
+        <button onclick="navigateTo('learn')" id="tab-learn" class="flex flex-col items-center flex-1 py-3 transition-all nav-active rounded-2xl">
+            <span class="text-2xl">📖</span>
+            <span class="text-[9px] font-black mt-1 uppercase">Trainen</span>
+        </button>
+        <button onclick="navigateTo('quiz')" id="tab-quiz" class="flex flex-col items-center flex-1 py-3 transition-all text-slate-400 rounded-2xl">
+            <span class="text-2xl">⚔️</span>
+            <span class="text-[9px] font-black mt-1 uppercase">Gevecht</span>
+        </button>
+        <button onclick="navigateTo('grid')" id="tab-grid" class="flex flex-col items-center flex-1 py-3 transition-all text-slate-400 rounded-2xl">
+            <span class="text-2xl">🗺️</span>
+            <span class="text-[9px] font-black mt-1 uppercase">Kaart</span>
+        </button>
+    </nav>
+
+    <script>
+        const KATAKANA_DATA = [
+            { id: 0, group: "Klinker Eiland", chars: [
+                { k: 'ア', r: 'A', m: 'Lijkt op de punt van een Bijl (Ax).' },
+                { k: 'イ', r: 'I', m: 'Twee mensen (Individual) die staan.' },
+                { k: 'ウ', r: 'U', m: 'Usopp onder een dak.' },
+                { k: 'エ', r: 'E', m: 'Lijkt op de rand van een plank (Edge).' },
+                { k: 'オ', r: 'O', m: 'Een piraat op een surfplank: "Ooo!"' }
+            ]},
+            { id: 1, group: "K-Reeks Kust", chars: [
+                { k: 'カ', r: 'KA', m: 'Lijkt precies op Hiragana KA, maar hoekiger.' },
+                { k: 'キ', r: 'KI', m: 'Lijkt op een Sleutel (Key).' },
+                { k: 'ク', r: 'KU', m: 'De snavel van een Koekoek.' },
+                { k: 'ケ', r: 'KE', m: 'Lijkt op de letter K.' },
+                { k: 'コ', r: 'KO', m: 'Twee hoeken van een Kist.' }
+            ]},
+            { id: 2, group: "S-Reeks Stad", chars: [
+                { k: 'サ', r: 'SA', m: 'Drie strepen voor een Sandaal.' },
+                { k: 'シ', r: 'SHI', m: 'Een gezicht dat naar boven kijkt (She).' },
+                { k: 'ス', r: 'SU', m: 'Een piraat die uitglijdt.' },
+                { k: 'セ', r: 'SE', m: 'Lijkt op Hiragana SE.' },
+                { k: 'ソ', r: 'SO', m: 'Een naald en draad (Sew).' }
+            ]},
+            { id: 3, group: "T-Reeks Terras", chars: [
+                { k: 'タ', r: 'TA', m: 'Lijkt op een schuine T.' },
+                { k: 'チ', r: 'CHI', m: 'Lijkt op een Cheerleader.' },
+                { k: 'ツ', r: 'TSU', m: 'Een Tsunami die naar beneden slaat.' },
+                { k: 'テ', r: 'TE', m: 'Lijkt op een Televisie antenne.' },
+                { k: 'ト', r: 'TO', m: 'Een Totempaal.' }
+            ]}
+        ];
+
+        let state = {
+            currentLevel: 0,
+            charIdx: 0,
+            streak: 0,
+            mastered: []
+        };
+
+        const saved = localStorage.getItem('k_quest_save_v1');
+        if (saved) state.mastered = JSON.parse(saved);
+
+        function showMessage(text) {
+            const el = document.getElementById('custom-alert');
+            const txt = document.getElementById('alert-text');
+            txt.innerText = text;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        function navigateTo(tab) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active', 'text-slate-400'));
+            
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.add('nav-active');
+            
+            if(tab === 'quiz') setupQuiz();
+            if(tab === 'grid') drawGrid();
+            window.scrollTo(0,0);
+        }
+
+        function renderLearn() {
+            const group = KATAKANA_DATA[state.currentLevel];
+            const item = group.chars[state.charIdx];
+            
+            document.getElementById('current-island').innerText = `Level ${state.currentLevel + 1}: ${group.group}`;
+            document.getElementById('display-kana').innerText = item.k;
+            document.getElementById('display-romaji').innerText = item.r;
+            document.getElementById('display-mnemonic').innerText = item.m;
+
+            const dotsContainer = document.getElementById('nav-dots');
+            dotsContainer.innerHTML = group.chars.map((_, i) => 
+                `<div class="w-2 h-2 rounded-full transition-all duration-300 ${i === state.charIdx ? 'bg-red-500 w-6' : 'bg-slate-200'}"></div>`
+            ).join('');
+        }
+
+        function changeChar(dir) {
+            const len = KATAKANA_DATA[state.currentLevel].chars.length;
+            state.charIdx = (state.charIdx + dir + len) % len;
+            renderLearn();
+        }
+
+        function setupQuiz() {
+            const msg = document.getElementById('quiz-msg');
+            msg.innerText = "";
+            
+            let quizPool = [];
+            for(let i=0; i<=state.currentLevel; i++) {
+                quizPool = [...quizPool, ...KATAKANA_DATA[i].chars];
+            }
+            
+            const target = quizPool[Math.floor(Math.random() * quizPool.length)];
+            document.getElementById('quiz-kana-target').innerText = target.k;
+
+            let options = [target.r];
+            while(options.length < 4) {
+                let rGrp = KATAKANA_DATA[Math.floor(Math.random() * KATAKANA_DATA.length)];
+                let rRom = rGrp.chars[Math.floor(Math.random() * rGrp.chars.length)].r;
+                if(!options.includes(rRom)) options.push(rRom);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const grid = document.getElementById('quiz-options-grid');
+            grid.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white p-6 rounded-[1.5rem] shadow-sm border-2 border-slate-100 text-3xl font-black btn-interact active:bg-red-50 text-slate-700";
+                btn.innerText = opt;
+                btn.onclick = () => verify(opt, target.r, target.k);
+                grid.appendChild(btn);
+            });
+        }
+
+        function verify(sel, corr, kana) {
+            const msg = document.getElementById('quiz-msg');
+            if(sel === corr) {
+                state.streak++;
+                if(!state.mastered.includes(kana)) {
+                    state.mastered.push(kana);
+                    localStorage.setItem('k_quest_save_v1', JSON.stringify(state.mastered));
+                }
+                msg.innerText = "✨ LEKKER BEZIG! 🔥";
+                msg.className = "text-center font-black text-xl mt-10 text-green-500 animate-bounce";
+                
+                if(state.streak >= 5 && state.currentLevel < KATAKANA_DATA.length - 1) {
+                    state.currentLevel++;
+                    state.streak = 0;
+                    setTimeout(() => showMessage("🏴‍☠️ NIEUW EILAND BEREIKT: " + KATAKANA_DATA[state.currentLevel].group), 200);
+                }
+            } else {
+                state.streak = 0;
+                msg.innerText = "❌ MIS! KIJK GOED NAAR DE KAART.";
+                msg.className = "text-center font-black text-xl mt-10 text-red-500";
+            }
+            updateUI();
+            setTimeout(setupQuiz, 1000);
+        }
+
+        function updateUI() {
+            document.getElementById('streak-display').innerText = state.streak;
+            document.getElementById('mastery-display').innerText = `${state.mastered.length}/46`;
+            const progress = (state.mastered.length / 46) * 100;
+            document.getElementById('mastery-progress-bar').style.width = `${progress}%`;
+        }
+
+        function drawGrid() {
+            const grid = document.getElementById('mastery-map-grid');
+            grid.innerHTML = '';
+            
+            const cleanList = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン".split("");
+            
+            cleanList.forEach(char => {
+                const isFound = state.mastered.includes(char);
+                const cell = document.createElement('div');
+                cell.className = `aspect-square flex items-center justify-center rounded-xl text-lg font-bold border-2 transition-all ${isFound ? 'mastered-cell border-yellow-500' : 'bg-slate-100 text-slate-300 border-slate-200'}`;
+                cell.innerText = isFound ? char : '?';
+                grid.appendChild(cell);
+            });
+
+            document.getElementById('completion-perc').innerText = Math.round((state.mastered.length / 46) * 100) + "%";
+        }
+
+        window.onload = () => {
+            renderLearn();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
